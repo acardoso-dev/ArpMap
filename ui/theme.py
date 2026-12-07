@@ -50,7 +50,7 @@ PALETTES = {
     },
 }
 
-_settings = QSettings("L0p4Map", "L0p4Map")
+_settings = QSettings("ArpMap", "ArpMap")
 _current = str(_settings.value("theme", "dark"))
 if _current not in PALETTES:
     _current = "dark"

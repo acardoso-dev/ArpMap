@@ -70,7 +70,7 @@ class LogoIniziale(QSplashScreen):
         painter.drawText(
             pixmap.rect().adjusted(0,210,0,0),
             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
-            "L0p4Map"
+            "ArpMap"
         )
 
         painter.setPen(QColor(tc("faint")))
@@ -78,7 +78,7 @@ class LogoIniziale(QSplashScreen):
         painter.drawText(
             pixmap.rect().adjusted(0,270,0,0),
             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
-            "Nmap was blind. L0p4Map sees."
+            "Nmap was blind. ArpMap sees."
         )
 
         painter.setPen(QColor(tc("disabled")))
@@ -443,7 +443,7 @@ class AttackSurfaceWorker(QThread):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("L0p4Map")
+        self.setWindowTitle("ArpMap")
         self.setMinimumSize(1200, 700)
 
         icon_path = os.path.join(os.path.dirname(__file__), "assets", "logo.png")
@@ -570,7 +570,7 @@ class MainWindow(QMainWindow):
         layout = QHBoxLayout(toolbar)
         layout.setContentsMargins(16, 0, 16, 0)
 
-        title = QLabel("L0p4Map")
+        title = QLabel("ArpMap")
         title.setObjectName("title_label")
 
         self.subnet_label = QLineEdit()
@@ -911,7 +911,7 @@ class MainWindow(QMainWindow):
     def _export_scan(self):
         path, _ = QFileDialog.getSaveFileName(
             self,
-            "Export L0p4Map scan",
+            "Export ArpMap scan",
             "scan.txt",
             "Text Files (*.txt);;All Files(*)"
         )
@@ -1299,7 +1299,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
 
         left = QWidget()
-        left.setFixedWidth(200)
+        left.setFixedWidth(230)
         left.setStyleSheet("background-color: @background; border-right: 1px solid @border;")
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(8, 8, 8, 8)
@@ -1467,7 +1467,7 @@ class MainWindow(QMainWindow):
         ])
         self.ta_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         self.ta_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-        for col, w in [(0, 50), (1, 80), (4, 60), (5, 60), (6, 60)]:
+        for col, w in [(0, 50), (1, 80), (4, 70), (5, 72), (6, 72)]:
             self.ta_table.horizontalHeader().setSectionResizeMode(col, QHeaderView.ResizeMode.Fixed)
             self.ta_table.setColumnWidth(col, w)
         self.ta_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -2288,7 +2288,7 @@ class MainWindow(QMainWindow):
         self.as_ports_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
         self.as_ports_table.setColumnWidth(2, 100)
         self.as_ports_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
-        self.as_ports_table.setColumnWidth(4, 80)
+        self.as_ports_table.setColumnWidth(4, 100)
         self.as_ports_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.as_ports_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.as_ports_table.verticalHeader().setVisible(False)
@@ -2397,7 +2397,7 @@ class MainWindow(QMainWindow):
         self.scanning = True
         self.as_target.setDisabled(True)
         self.as_scan_btn.setEnabled(False)
-        self.as_scan_btn.setText("[ SCANNING... ]")
+        self.as_scan_btn.setText("Scanning...")
         self.as_ports_table.setRowCount(0)
         self.as_cve_table.setRowCount(0)
         self.as_status.setText(f"// scanning {target}...")

@@ -1,17 +1,17 @@
-Source: l0p4map
+Source: arpmap
 Section: net
 Priority: optional
-Maintainer: HaxL0p4 <haxl0p4@proton.me>
+Maintainer: acardoso-dev <acardoso-dev@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13),
                dh-python,
                python3-all
 Standards-Version: 4.6.2
-Homepage: https://github.com/HaxL0p4/L0p4Map
-Vcs-Browser: https://github.com/HaxL0p4/L0p4Map
-Vcs-Git: https://github.com/HaxL0p4/L0p4Map.git
+Homepage: https://github.com/acardoso-dev/ArpMap
+Vcs-Browser: https://github.com/acardoso-dev/ArpMap
+Vcs-Git: https://github.com/acardoso-dev/ArpMap.git
 Rules-Requires-Root: no
 
-Package: l0p4map
+Package: arpmap
 Architecture: all
 Depends: ${python3:Depends},
          ${misc:Depends},
@@ -23,7 +23,7 @@ Depends: ${python3:Depends},
          python3-pyqt6.qtwebengine,
          python3-requests
 Description: professional network monitoring and visualization tool
- L0p4Map combines ARP host discovery, full nmap integration, and a
+ ArpMap combines ARP host discovery, full nmap integration, and a
  real-time interactive network topology graph in a dark PyQt6 GUI.
  Designed for security researchers and network administrators who need
  fast, detailed visibility into their infrastructure. Also usable

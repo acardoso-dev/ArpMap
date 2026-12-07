@@ -3,13 +3,14 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "l0p4map"
+name = "arpmap"
 version = "1.0.2"
 description = "Professional network monitoring and visualization tool"
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
 authors = [
-    { name = "HaxL0p4", email = "haxl0p4@proton.me" }
+    { name = "HaxL0p4", email = "haxl0p4@proton.me" },
+    { name = "acardoso-dev" }
 ]
 requires-python = ">=3.11"
 keywords = ["network", "scanner", "nmap", "security", "visualization", "kali"]
@@ -33,14 +34,14 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/HaxL0p4/L0p4Map"
-"Bug Tracker" = "https://github.com/HaxL0p4/L0p4Map/issues"
+Homepage = "https://github.com/acardoso-dev/ArpMap"
+"Bug Tracker" = "https://github.com/acardoso-dev/ArpMap/issues"
 
 [project.scripts]
-l0p4map = "main:main"
+arpmap = "__main__:main"
 
 [tool.setuptools]
-py-modules = ["main"]
+py-modules = ["__main__"]
 
 [tool.setuptools.packages.find]
 where = ["."]
