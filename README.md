@@ -201,7 +201,9 @@ ArpMap keeps a local history (SQLite in `~/.arpmap`, override with `ARPMAP_HOME`
 | OT-safe scans | `arpmap scan --ot-safe` (or Settings): sequential, rate-limited, no ICMP/SNMP/banner probing |
 | Alerts | webhook (generic/Slack/Teams), syslog (CEF/JSON, UDP/TCP), NDJSON file for Wazuh/Elastic |
 | Reports | `arpmap report -o report.html` or `.pdf` |
+| CVE cache | CVEs from Attack Surface scans are stored locally; search offline with `arpmap cves [query] --min-cvss 7` |
 | History | `arpmap history`, `arpmap diff [old new]`, `arpmap events` |
+| Default credentials | `arpmap creds-check IP --i-have-authorization` or the Attack Surface button (single IP, curated NSE scripts, asks for confirmation, disabled in OT-safe mode) |
 | Scheduler | `arpmap daemon -i 15` scans periodically and alerts on changes |
 | IP enrichment | local rDNS; ip-api / AbuseIPDB are opt-in and only ever receive public IPs |
 
@@ -211,6 +213,10 @@ sudo arpmap daemon -i 15         # same, every 15 min
 sudo arpmap watch                # passive ARP/DHCP/mDNS/OT monitoring
 arpmap events --min-severity high
 ```
+
+![Detection](img/screenshots/dark-detection.png)
+
+The graph marks rogue devices (red, thick border), unclassified ones (dashed) and OT hosts (`[OT] protocol`).
 
 Config lives in `~/.arpmap/config.json` (mode 0600; may contain webhook URLs/API keys).
 Run the tests with `python -m pytest tests`.

@@ -135,6 +135,21 @@ class ScanWorker(QThread):
         self.finished.emit(hosts)
 
 
+class CredsWorker(QThread):
+    finished = pyqtSignal(str, list, str)
+
+    def __init__(self, target, ot_safe):
+        super().__init__()
+        self.target, self.ot_safe = target, ot_safe
+
+    def run(self):
+        from core import creds
+        try:
+            self.finished.emit(self.target, creds.run(self.target, self.ot_safe), "")
+        except Exception as exc:
+            self.finished.emit(self.target, [], str(exc))
+
+
 class RangeScanWorker(QThread):
     finished = pyqtSignal(list)
 
@@ -1749,6 +1764,11 @@ class MainWindow(QMainWindow):
                 it = QTableWidgetItem(status.upper())
                 it.setForeground(QColor(tc({"known": "success", "rogue": "critical"}.get(status, "warning"))))
                 self.table.setItem(r, 4, it)
+        for h in getattr(self, "last_hosts", []) or []:
+            if h.get("mac", "").lower() == mac.lower():
+                h["status"] = status
+        if getattr(self, "last_hosts", None):
+            self._update_graph(self.last_hosts)
 
     def _build_detail_panel(self):
         self.detail_panel = QWidget()
@@ -2183,6 +2203,12 @@ class MainWindow(QMainWindow):
         self.as_scan_btn.clicked.connect(self._as_start_scan)
         left_layout.addWidget(self.as_scan_btn)
 
+        self.as_creds_btn = QPushButton("Check default credentials")
+        self.as_creds_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.as_creds_btn.setToolTip("Authorized use only. Single IP, curated NSE scripts, asks for confirmation.")
+        self.as_creds_btn.clicked.connect(self._as_check_creds)
+        left_layout.addWidget(self.as_creds_btn)
+
         def _on_as_target_changed(text):
             valid = is_valid_target(text)
             self.as_scan_btn.setDisabled(not valid or self.scanning)
@@ -2476,6 +2502,42 @@ class MainWindow(QMainWindow):
         self.as_worker.finished.connect(self._as_on_finished)
         self.as_worker.start()
 
+    def _as_check_creds(self):
+        from core import creds
+        target = self.as_target.text().strip()
+        try:
+            creds.validate_target(target)
+        except creds.CredsError as exc:
+            QMessageBox.warning(self, "ArpMap", str(exc)); return
+        if self.cfg["ot"]["safe_scans"]:
+            QMessageBox.warning(self, "ArpMap", "Disabled while OT-safe mode is on."); return
+        ans = QMessageBox.question(self, "Confirm authorization",
+                                   f"{creds.WARNING}\n\nTarget: {target}\n\nDo you have authorization to test this host?",
+                                   QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                   QMessageBox.StandardButton.No)
+        if ans != QMessageBox.StandardButton.Yes:
+            return
+        self.as_creds_btn.setEnabled(False)
+        self.as_creds_btn.setText("Checking...")
+        self._creds_worker = CredsWorker(target, False)
+        self._creds_worker.finished.connect(self._as_creds_done)
+        self._creds_worker.start()
+
+    def _as_creds_done(self, target, findings, error):
+        from core.alerts import make_alert
+        self.as_creds_btn.setEnabled(True)
+        self.as_creds_btn.setText("Check default credentials")
+        if error:
+            QMessageBox.warning(self, "ArpMap", error); return
+        for f in findings:
+            self.dispatcher.emit(make_alert("default_credentials", "critical",
+                                            f"{target}:{f['port']} {f['script']}: {f['detail']}", target,
+                                            data=f), force=True)
+        self.security_page.refresh()
+        QMessageBox.information(self, "Default credentials",
+                                "\n".join(f"{target}:{f['port']}  {f['script']}  {f['detail']}" for f in findings)
+                                or "No default credentials / anonymous access found.")
+
     def _as_add_port_realtime(self, port: dict):
         risk_colors = {"CRITICAL":tc("critical"),"HIGH": tc("destructive"), "MEDIUM": tc("warning"), "LOW": tc("foreground")}
         row = self.as_ports_table.rowCount()
@@ -2503,6 +2565,12 @@ class MainWindow(QMainWindow):
         self.as_ports_table.setRowCount(0)
         target = result["target"]
         self._as_results[target] = result
+        try:
+            for _svc in {c["service"] for c in result["cves"]}:
+                self.store.cache_cves(_svc, "", [{"id": c["id"], "cvss": c["cvss"], "detail": c["detail"]}
+                                                 for c in result["cves"] if c["service"] == _svc])
+        except Exception:
+            pass
         self._as_display(result)
         self._as_update_history(target, result)
         self.as_export_btn.setEnabled(True)

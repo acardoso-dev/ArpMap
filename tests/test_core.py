@@ -179,3 +179,18 @@ def test_passive_engine_crafted_packets(store):
     arp = Ether() / ARP(psrc="10.0.0.1", hwsrc=C)
     eng.seed([host("10.0.0.1", A)])
     assert eng.handle(arp)[0][0]["type"] == "gateway_mac_changed"
+
+
+def test_creds_guards_and_parse():
+    from core import creds
+    for bad in ("10.0.0.0/24", "10.0.0.1-5", "example.com", "127.0.0.1", "::1"):
+        with pytest.raises(creds.CredsError):
+            creds.validate_target(bad)
+    with pytest.raises(creds.CredsError):
+        creds.build_cmd("10.0.0.5", "/tmp/x.xml", ot_safe=True)
+    assert creds.build_cmd("10.0.0.5", "/tmp/x.xml")[-1] == "10.0.0.5"
+    xml = ('<nmaprun><host><ports><port portid="21"><script id="ftp-anon" output="Anonymous FTP login allowed (FTP code 230)"/></port>'
+           '<port portid="80"><script id="http-default-accounts" output="nothing found"/></port>'
+           '<port portid="161"><script id="snmp-brute" output="  public - Valid credentials"/></port></ports></host></nmaprun>')
+    f = creds.parse_findings(xml)
+    assert {x["port"] for x in f} == {"21", "161"}

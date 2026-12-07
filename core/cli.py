@@ -43,6 +43,9 @@ def register(sub):
     p.add_argument("--ot-safe", action="store_true")
     p = sub.add_parser("watch", help="passive ARP/DHCP/mDNS/OT monitoring, nothing transmitted (root)")
     p.add_argument("-I", "--iface")
+    p = sub.add_parser("creds-check", help="check ONE host for default/anonymous credentials (authorized use only)")
+    p.add_argument("target")
+    p.add_argument("--i-have-authorization", action="store_true", help="required: confirms you may test this host")
     p = sub.add_parser("cves", help="search the offline CVE cache")
     p.add_argument("query", nargs="?", default="")
     p.add_argument("--min-cvss", type=float, default=0.0)
@@ -52,7 +55,7 @@ def run(args) -> bool:
     """Returns True when the command was handled here."""
     c = args.command
     if c not in {"history", "diff", "events", "devices", "import-inventory", "report", "alerts-test",
-                 "daemon", "watch", "cves"}:
+                 "daemon", "watch", "cves", "creds-check"}:
         return False
     cfg, store = cfgmod.load(), Store()
     try:
@@ -105,6 +108,22 @@ def _dispatch(c, args, cfg, store):
         dp = AlertDispatcher(cfg, store)
         dp.emit(make_alert("test", "medium", "ArpMap test alert"), force=True)
         print(f"sinks: {len(dp.sinks)}; errors: {dp.errors or 'none'}")
+    elif c == "creds-check":
+        from core import creds
+        from core.alerts import make_alert
+        if not args.i_have_authorization:
+            sys.exit(creds.WARNING + "\nRe-run with --i-have-authorization to proceed.")
+        try:
+            found = creds.run(args.target, cfg["ot"]["safe_scans"])
+        except creds.CredsError as exc:
+            sys.exit(f"error: {exc}")
+        dp = AlertDispatcher(cfg, store)
+        for f in found:
+            print(f"{args.target}:{f['port']}  {f['script']}  {f['detail']}")
+            dp.emit(make_alert("default_credentials", "critical", f"{args.target}:{f['port']} {f['script']}: {f['detail']}",
+                               args.target, data=f), force=True)
+        if not found:
+            print("nothing found")
     elif c == "cves":
         for r in store.search_cves(args.query, args.min_cvss):
             print(f"{r['cvss']:>4}  {r['id']}  {r['service']} {r['version']}")

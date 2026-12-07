@@ -6,6 +6,8 @@
 """
 import json
 import os
+import tempfile
+os.environ.setdefault("ARPMAP_HOME", tempfile.mkdtemp(prefix="arpmap-shots-"))
 import sys
 import time
 
@@ -64,6 +66,16 @@ def build():
     wait(2.5)  # let the graph page load
 
     hs = hosts()
+    # detection data: baseline without the last two hosts, most hosts allow-listed, one rogue
+    from core.pipeline import process_scan
+    from core.store import norm_mac
+    w._resolve_subnet = lambda: "192.168.1.0/24"
+    process_scan([dict(h) for h in hs[:-2]], "192.168.1.0/24", w.store, w.cfg, w.dispatcher)
+    for h in hs[:-3]:
+        w.store.set_device(h["mac"], status="known")
+    w.store.set_device(hs[-1]["mac"], status="rogue")
+    w.store.add_ot_protocol(hs[3]["mac"], "modbus")
+    hs = w._run_pipeline(hs)
     w._populate_table(hs)
     w.last_hosts = hs
     w.statusBar().showMessage(f"{len(hs)} devices found.")
@@ -178,6 +190,8 @@ def main():
             wait(2.0)
         shot(w, theme, "attack-surface", 3)
         shot(w, theme, "traffic", 4)
+        w.security_page.refresh()
+        shot(w, theme, "detection", 5)
 
 
 if __name__ == "__main__":
