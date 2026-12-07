@@ -668,13 +668,37 @@ def _enrich_host(host: dict, known_gateway_ip: str | None) -> dict:
     return host
 
 
-def scan_network(subnet: str) -> list[dict]:
+def _enrich_host_ot_safe(host: dict, known_gateway_ip: str | None) -> dict:
+    """Gentle profile for fragile OT networks: no ICMP/SNMP/banner probing, one connect() at a
+    time with a pause, and only a short list of ports (common management + OT protocol ports)."""
+    import time as _t
+    from core import ot as _ot
+    ip = host["ip"]
+    host["hostname"] = _dns_hostname(ip) or ip
+    host["vendor"] = get_vendor(host["mac"])
+    ports = sorted(set(OT_SAFE_PROBE_PORTS) | set(_ot.all_tcp_ports()))
+    found = []
+    for port in ports:
+        found += _probe_open_ports(ip, [port], timeout=1.0)
+        _t.sleep(0.15)
+    host["open_ports"] = found
+    host["ttl"], host["os_hint"], host["embedded_device"], host["snmp_desc"] = None, "unknown", "", ""
+    host["role"] = _infer_role(ip, host["vendor"], host["hostname"], None, found, ip == known_gateway_ip)
+    host["ot_safe"] = True
+    return host
+
+
+OT_SAFE_PROBE_PORTS = [22, 23, 80, 443, 161]
+
+
+def scan_network(subnet: str, ot_safe: bool = False) -> list[dict]:
     conf.verb = 0
 
     known_gateway = get_default_gateway()
 
     pacchetto = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=subnet)
-    risposte, _ = srp(pacchetto, timeout=2, retry=2, inter=0.01, verbose=False)
+    risposte, _ = srp(pacchetto, timeout=3 if ot_safe else 2, retry=1 if ot_safe else 2,
+                      inter=0.1 if ot_safe else 0.01, verbose=False)
 
     seen_macs: dict[str, str] = {}
     for _, risposta in risposte:
@@ -704,9 +728,10 @@ def scan_network(subnet: str) -> list[dict]:
             }
         )
 
-    with ThreadPoolExecutor(max_workers=16) as executor:
+    worker = _enrich_host_ot_safe if ot_safe else _enrich_host
+    with ThreadPoolExecutor(max_workers=1 if ot_safe else 16) as executor:
         futures = {
-            executor.submit(_enrich_host, host, known_gateway): host for host in hosts
+            executor.submit(worker, host, known_gateway): host for host in hosts
         }
         results = []
         for future in as_completed(futures):
@@ -891,9 +916,10 @@ def scan_range(target: str) -> list[dict]:
             }
         )
 
-    with ThreadPoolExecutor(max_workers=16) as executor:
+    worker = _enrich_host_ot_safe if ot_safe else _enrich_host
+    with ThreadPoolExecutor(max_workers=1 if ot_safe else 16) as executor:
         futures = {
-            executor.submit(_enrich_host, host, known_gateway): host for host in hosts
+            executor.submit(worker, host, known_gateway): host for host in hosts
         }
         results = []
         for future in as_completed(futures):

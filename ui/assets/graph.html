@@ -441,12 +441,14 @@ function _renderTopology(topology) {
     const level = (levelMap[device.ip] !== undefined) ? levelMap[device.ip] : 3;
     const isHighLevel = level <= 2;
     const flagged = !!device.embedded_device;
-    const borderColor = flagged ? T.roles.embedded.border : style.border;
+    const status = device.status || "unknown";
+    const isOt = Array.isArray(device.ot_protocols) && device.ot_protocols.length > 0;
+    const borderColor = status === "rogue" ? "#ef4444" : (flagged ? T.roles.embedded.border : style.border);
     const label = device.ip + (hostname ? "\n" + hostname : "") + (flagged ? "\n⚠ " + device.embedded_device : "");
 
     nodes.add({
       id: device.ip,
-      label: label,
+      label: label + (isOt ? "\n[OT] " + device.ot_protocols.join(",") : "") + (status === "rogue" ? "\n[ROGUE]" : ""),
       title: makeTooltip(role, device, style),
       level: level,
       color: {
@@ -456,6 +458,8 @@ function _renderTopology(topology) {
         hover: { background: style.bg, border: borderColor },
       },
       size: style.size,
+      borderWidth: status === "rogue" ? 4 : 1,
+      shapeProperties: { borderDashes: status === "unknown" && device.mac ? [4, 3] : false },
       font: {
         color: flagged ? T.roles.embedded.border : (role === "gateway" ? T.ok : (isHighLevel ? T.muted : T.subtle)),
         size: 10,

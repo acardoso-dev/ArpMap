@@ -184,3 +184,41 @@ This tool is designed for **authorized network auditing only**. Only use ArpMap 
 - Design inspiration: [shadcn/ui](https://ui.shadcn.com/)
 
 Licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
+
+
+## Detection suite (new)
+
+ArpMap keeps a local history (SQLite in `~/.arpmap`, override with `ARPMAP_HOME`) and turns scans into alerts.
+
+| Feature | How |
+|---|---|
+| Baseline + diff | first scan of a subnet is the baseline; later scans raise `new_device`, `device_gone`, `ip_changed`, `ports_opened`, ... |
+| Allow-list / classification | mark devices `known`/`rogue`, owner, location, criticality (GUI right-click, `arpmap devices set`) |
+| CMDB import | `arpmap import-inventory assets.csv` (mac, name, owner, location, criticality; `,` `;` or tab) |
+| ARP spoofing / duplicate IP / gateway change | `arpmap watch` (passive) and scan diffs |
+| Rogue DHCP + passive fingerprint | DHCP, mDNS observed without transmitting anything |
+| OT/ICS awareness | passive Modbus, S7, OPC UA, DNP3, EtherNet/IP, BACnet, IEC-104, FINS, CODESYS detection |
+| OT-safe scans | `arpmap scan --ot-safe` (or Settings): sequential, rate-limited, no ICMP/SNMP/banner probing |
+| Alerts | webhook (generic/Slack/Teams), syslog (CEF/JSON, UDP/TCP), NDJSON file for Wazuh/Elastic |
+| Reports | `arpmap report -o report.html` or `.pdf` |
+| CVE cache | CVEs from Attack Surface scans are stored locally; search offline with `arpmap cves [query] --min-cvss 7` |
+| History | `arpmap history`, `arpmap diff [old new]`, `arpmap events` |
+| Default credentials | `arpmap creds-check IP --i-have-authorization` or the Attack Surface button (single IP, curated NSE scripts, asks for confirmation, disabled in OT-safe mode) |
+| Scheduler | `arpmap daemon -i 15` scans periodically and alerts on changes |
+| IP enrichment | local rDNS; ip-api / AbuseIPDB are opt-in and only ever receive public IPs |
+
+```bash
+sudo arpmap scan --save          # baseline, then diff + alerts on every run
+sudo arpmap daemon -i 15         # same, every 15 min
+sudo arpmap watch                # passive ARP/DHCP/mDNS/OT monitoring
+arpmap events --min-severity high
+```
+
+![Detection](img/screenshots/dark-detection.png)
+
+The graph marks rogue devices (red, thick border), unclassified ones (dashed) and OT hosts (`[OT] protocol`).
+
+Config lives in `~/.arpmap/config.json` (mode 0600; may contain webhook URLs/API keys).
+Run the tests with `python -m pytest tests`.
+
+> Not included on purpose: a web panel / remote agent mode. ArpMap stays a local desktop + CLI tool.

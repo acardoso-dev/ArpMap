@@ -29,6 +29,11 @@ from collections import defaultdict
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from core.scanner import scan_network, scan_range, is_target_fully_local, get_local_subnet, check_root, get_network_interfaces, capture_traffic, ContinuousMonitor
 from __main__ import __version__
+from core import config as cfgmod
+from core.store import Store
+from core.alerts import AlertDispatcher
+from core.pipeline import process_scan, annotate_hosts
+from ui.security_page import SecurityPage
 from ui.theme import apply_theme, tc, set_theme, toggle_theme, current_theme, theme_icon
 
 
@@ -126,8 +131,23 @@ class ScanWorker(QThread):
         self.subnet = subnet
 
     def run(self):
-        hosts = scan_network(self.subnet)
+        hosts = scan_network(self.subnet, ot_safe=cfgmod.load()["ot"]["safe_scans"])
         self.finished.emit(hosts)
+
+
+class CredsWorker(QThread):
+    finished = pyqtSignal(str, list, str)
+
+    def __init__(self, target, ot_safe):
+        super().__init__()
+        self.target, self.ot_safe = target, ot_safe
+
+    def run(self):
+        from core import creds
+        try:
+            self.finished.emit(self.target, creds.run(self.target, self.ot_safe), "")
+        except Exception as exc:
+            self.finished.emit(self.target, [], str(exc))
 
 
 class RangeScanWorker(QThread):
@@ -450,6 +470,9 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(QIcon(icon_path))
 
         self._apply_theme()
+        self.cfg = cfgmod.load()
+        self.store = Store()
+        self.dispatcher = AlertDispatcher(self.cfg, self.store)
         self._build_ui()
 
         self.live_timer = QTimer()
@@ -484,6 +507,8 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self._build_graph_page())
         self.stack.addWidget(self._build_attackSurface_page())
         self.stack.addWidget(self._build_trafficAnalyzer_page())
+        self.security_page = SecurityPage(self.store, self.cfg)
+        self.stack.addWidget(self.security_page)
         body_layout.addWidget(self.stack, stretch=1)
 
         root_layout.addWidget(body, stretch=1)
@@ -531,13 +556,15 @@ class MainWindow(QMainWindow):
         btn_graph, path_graph = make_btn("network2.svg",    "Network Graph")
         btn_attack, path_attack = make_btn("attack.svg", "Attack Surface")
         btn_traffic, path_traffic = make_btn("traffic.svg", "Traffic Analyzer")
+        btn_sec, path_sec = make_btn("shield.svg", "Detection & alerts")
 
         self.nav_btns = [
             (btn_home,  path_home),
             (btn_scan,  path_scan),
             (btn_graph, path_graph),
             (btn_attack, path_attack),
-            (btn_traffic, path_traffic)
+            (btn_traffic, path_traffic),
+            (btn_sec, path_sec),
         ]
 
         def navigate(index):
@@ -549,6 +576,7 @@ class MainWindow(QMainWindow):
         btn_graph.clicked.connect(lambda: navigate(2))
         btn_traffic.clicked.connect(lambda: navigate(4))
         btn_attack.clicked.connect(lambda: navigate(3))
+        btn_sec.clicked.connect(lambda: (self.security_page.refresh(), navigate(5)))
 
         for btn, path in self.nav_btns:
             layout.addWidget(btn)
@@ -1181,6 +1209,7 @@ class MainWindow(QMainWindow):
 
     def _on_continuous_update(self, hosts):
         if hasattr(self, 'graph_view') and self.graph_ready:
+            hosts = self._run_pipeline(hosts)
             self._update_graph(hosts)
             self.last_hosts = hosts
             self.statusBar().showMessage(f"Continuous update — {len(hosts)} devices")
@@ -1686,8 +1715,8 @@ class MainWindow(QMainWindow):
         self.table = QTableWidget()
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._show_menu)
-        self.table.setColumnCount(4)
-        self.table.setHorizontalHeaderLabels(["IP", "MAC", "VENDOR", "HOSTNAME"])
+        self.table.setColumnCount(5)
+        self.table.setHorizontalHeaderLabels(["IP", "MAC", "VENDOR", "HOSTNAME", "STATUS"])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -1718,8 +1747,28 @@ class MainWindow(QMainWindow):
         menu.addAction(portScan_action)
         menu.addAction(as_action)
         menu.addAction(ta_action)
+        mac = self.table.item(row, 1).text()
+        menu.addSeparator()
+        for label, status in (("Mark as known (allow-list)", "known"), ("Mark as rogue", "rogue"),
+                              ("Mark as unknown", "unknown")):
+            act = QAction(label, self)
+            act.triggered.connect(lambda _=False, s=status: self._set_status(mac, s))
+            menu.addAction(act)
 
         menu.exec(self.table.viewport().mapToGlobal(pos))
+
+    def _set_status(self, mac, status):
+        self.store.set_device(mac, status=status)
+        for r in range(self.table.rowCount()):
+            if self.table.item(r, 1).text() == mac:
+                it = QTableWidgetItem(status.upper())
+                it.setForeground(QColor(tc({"known": "success", "rogue": "critical"}.get(status, "warning"))))
+                self.table.setItem(r, 4, it)
+        for h in getattr(self, "last_hosts", []) or []:
+            if h.get("mac", "").lower() == mac.lower():
+                h["status"] = status
+        if getattr(self, "last_hosts", None):
+            self._update_graph(self.last_hosts)
 
     def _build_detail_panel(self):
         self.detail_panel = QWidget()
@@ -1856,8 +1905,29 @@ class MainWindow(QMainWindow):
             self.table.setItem(row, 1, QTableWidgetItem(d["mac"]))
             self.table.setItem(row, 2, QTableWidgetItem(d["vendor"]))
             self.table.setItem(row, 3, QTableWidgetItem(d["hostname"]))
+            st = d.get("status", "unknown")
+            it = QTableWidgetItem(st.upper())
+            it.setForeground(QColor(tc({"known": "success", "rogue": "critical"}.get(st, "warning"))))
+            self.table.setItem(row, 4, it)
+
+    def _run_pipeline(self, hosts):
+        """Persist the scan, diff it against the previous one and dispatch alerts."""
+        try:
+            res = process_scan(hosts, self._resolve_subnet() or "unknown", self.store, self.cfg, self.dispatcher)
+        except Exception as exc:
+            self.statusBar().showMessage(f"Detection pipeline error: {exc}")
+            return hosts
+        n = len(res["alerts"])
+        if n:
+            self.statusBar().showMessage(f"{n} alert(s): " + res["alerts"][0]["message"])
+        elif res["baseline"]:
+            self.statusBar().showMessage("Baseline saved - later scans will be compared against it.")
+        self.security_page.refresh()
+        return res["hosts"]
 
     def _on_scan_finished(self, hosts):
+        hosts = self._run_pipeline(hosts)
+        self.table.setRowCount(0)
         self._populate_table(hosts)
         self.last_hosts = hosts
         self.statusBar().showMessage(f"{len(hosts)} device found.")
@@ -2132,6 +2202,12 @@ class MainWindow(QMainWindow):
         """)
         self.as_scan_btn.clicked.connect(self._as_start_scan)
         left_layout.addWidget(self.as_scan_btn)
+
+        self.as_creds_btn = QPushButton("Check default credentials")
+        self.as_creds_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.as_creds_btn.setToolTip("Authorized use only. Single IP, curated NSE scripts, asks for confirmation.")
+        self.as_creds_btn.clicked.connect(self._as_check_creds)
+        left_layout.addWidget(self.as_creds_btn)
 
         def _on_as_target_changed(text):
             valid = is_valid_target(text)
@@ -2426,6 +2502,42 @@ class MainWindow(QMainWindow):
         self.as_worker.finished.connect(self._as_on_finished)
         self.as_worker.start()
 
+    def _as_check_creds(self):
+        from core import creds
+        target = self.as_target.text().strip()
+        try:
+            creds.validate_target(target)
+        except creds.CredsError as exc:
+            QMessageBox.warning(self, "ArpMap", str(exc)); return
+        if self.cfg["ot"]["safe_scans"]:
+            QMessageBox.warning(self, "ArpMap", "Disabled while OT-safe mode is on."); return
+        ans = QMessageBox.question(self, "Confirm authorization",
+                                   f"{creds.WARNING}\n\nTarget: {target}\n\nDo you have authorization to test this host?",
+                                   QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                   QMessageBox.StandardButton.No)
+        if ans != QMessageBox.StandardButton.Yes:
+            return
+        self.as_creds_btn.setEnabled(False)
+        self.as_creds_btn.setText("Checking...")
+        self._creds_worker = CredsWorker(target, False)
+        self._creds_worker.finished.connect(self._as_creds_done)
+        self._creds_worker.start()
+
+    def _as_creds_done(self, target, findings, error):
+        from core.alerts import make_alert
+        self.as_creds_btn.setEnabled(True)
+        self.as_creds_btn.setText("Check default credentials")
+        if error:
+            QMessageBox.warning(self, "ArpMap", error); return
+        for f in findings:
+            self.dispatcher.emit(make_alert("default_credentials", "critical",
+                                            f"{target}:{f['port']} {f['script']}: {f['detail']}", target,
+                                            data=f), force=True)
+        self.security_page.refresh()
+        QMessageBox.information(self, "Default credentials",
+                                "\n".join(f"{target}:{f['port']}  {f['script']}  {f['detail']}" for f in findings)
+                                or "No default credentials / anonymous access found.")
+
     def _as_add_port_realtime(self, port: dict):
         risk_colors = {"CRITICAL":tc("critical"),"HIGH": tc("destructive"), "MEDIUM": tc("warning"), "LOW": tc("foreground")}
         row = self.as_ports_table.rowCount()
@@ -2453,6 +2565,12 @@ class MainWindow(QMainWindow):
         self.as_ports_table.setRowCount(0)
         target = result["target"]
         self._as_results[target] = result
+        try:
+            for _svc in {c["service"] for c in result["cves"]}:
+                self.store.cache_cves(_svc, "", [{"id": c["id"], "cvss": c["cvss"], "detail": c["detail"]}
+                                                 for c in result["cves"] if c["service"] == _svc])
+        except Exception:
+            pass
         self._as_display(result)
         self._as_update_history(target, result)
         self.as_export_btn.setEnabled(True)

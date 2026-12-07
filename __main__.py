@@ -96,7 +96,19 @@ def cmd_scan(args):
     if not args.quiet:
         print(f"scanning {subnet}...", file=sys.stderr)
 
-    hosts = scan_network(subnet)
+    from core import config as _cfg
+    ot_safe = args.ot_safe or _cfg.load()["ot"]["safe_scans"]
+    hosts = scan_network(subnet, ot_safe=ot_safe)
+    if args.save:
+        from core.pipeline import process_scan
+        from core.store import Store
+        _st = Store()
+        res = process_scan(hosts, subnet, _st)
+        hosts = res["hosts"]
+        if not args.quiet:
+            print(f"saved as scan #{res['scan_id']}" + (" (baseline)" if res["baseline"] else "")
+                  + f", {len(res['alerts'])} alert(s)", file=sys.stderr)
+        _st.close()
 
     fmt = args.output or "table"
     outfile = args.file
@@ -182,6 +194,10 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="write output to file instead of stdout",
     )
+    scan_p.add_argument("--save", action="store_true",
+                        help="save to the history DB, diff against the previous scan and send alerts")
+    scan_p.add_argument("--ot-safe", action="store_true",
+                        help="gentle profile for ICS/OT networks (slow, sequential, no active fingerprinting)")
     scan_p.add_argument(
         "-q",
         "--quiet",
@@ -190,6 +206,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     sub.add_parser("gui", help="launch the GUI (default when no command given)")
+    from core import cli as _cli
+    _cli.register(sub)
 
     return parser
 
@@ -198,6 +216,9 @@ def main():
     parser = build_parser()
     args = parser.parse_args()
 
+    from core import cli as _cli
+    if _cli.run(args):
+        return
     if args.command == "scan":
         cmd_scan(args)
     elif args.command == "gui" or args.command is None:
