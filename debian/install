@@ -1,4 +1,4 @@
-__main__.py usr/share/l0p4map
-core/ usr/share/l0p4map
-ui/ usr/share/l0p4map
-debian/l0p4map.sh usr/bin/l0p4map
+__main__.py usr/share/arpmap
+core/ usr/share/arpmap
+ui/ usr/share/arpmap
+debian/arpmap.sh usr/bin/arpmap

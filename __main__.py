@@ -139,23 +139,23 @@ def cmd_gui(_args):
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="l0p4map",
-        description="L0p4Map — network monitoring & visualization tool",
+        prog="arpmap",
+        description="ArpMap — network monitoring & visualization tool",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "examples:\n"
-            "  sudo l0p4map                          launch GUI\n"
-            "  sudo l0p4map scan                     scan local subnet, table output\n"
-            "  sudo l0p4map scan -t 192.168.1.0/24   scan specific subnet\n"
-            "  sudo l0p4map scan -o json             JSON output\n"
-            "  sudo l0p4map scan -o csv -f out.csv   save CSV to file\n"
+            "  sudo arpmap                          launch GUI\n"
+            "  sudo arpmap scan                     scan local subnet, table output\n"
+            "  sudo arpmap scan -t 192.168.1.0/24   scan specific subnet\n"
+            "  sudo arpmap scan -o json             JSON output\n"
+            "  sudo arpmap scan -o csv -f out.csv   save CSV to file\n"
         ),
     )
     parser.add_argument(
         "-V",
         "--version",
         action="version",
-        version=f"l0p4map {__version__}",
+        version=f"arpmap {__version__}",
     )
 
     sub = parser.add_subparsers(dest="command")

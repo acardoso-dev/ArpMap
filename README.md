@@ -1,83 +1,77 @@
 <div align="center">
 
-# L0p4Map
-![Traffic Analyzer](ui/assets/logosite.png)
+<img src="img/logo.svg" alt="ArpMap" width="120">
 
-**Nmap was blind. L0p4Map sees.**
+# ArpMap
 
-![Python](https://img.shields.io/badge/Python-3.11+-00ff99?style=flat-square&logo=python&logoColor=black)
-![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-00ff99?style=flat-square)
-![License](https://img.shields.io/badge/License-GPL--v3-00ff99?style=flat-square)
-![Status](https://img.shields.io/badge/Status-Active%20Development-orange?style=flat-square)
+**Nmap was blind. ArpMap sees.**
 
-Professional network monitoring & visualization tool built for security researchers.
+![Python](https://img.shields.io/badge/Python-3.11+-18181b?style=flat-square&logo=python&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-18181b?style=flat-square)
+![License](https://img.shields.io/badge/License-GPL--v3-18181b?style=flat-square)
+![Theme](https://img.shields.io/badge/Theme-Dark%20%26%20Light-18181b?style=flat-square)
 
-https://github.com/user-attachments/assets/745eb888-0636-47e8-9293-38a706a8e897
+Network monitoring & visualization for security researchers and network administrators.
+
+![ArpMap home](img/screenshots/dark-home.png)
 
 </div>
 
 ---
 
-## What is L0p4Map?
+## What is ArpMap?
 
-L0p4Map is a professional grade network monitoring tool that combines the power of nmap with a clean, modern dark UI. Designed for security researchers and network administrators who need fast, detailed visibility into their infrastructure.
+ArpMap combines ARP host discovery, a full nmap integration and a live topology graph in a clean, [shadcn/ui](https://ui.shadcn.com/)-inspired desktop UI with **dark and light themes**. Use it from the GUI, or headless from the CLI for scripting.
 
-No bloat. No BS. Just raw network intelligence.
+> **ArpMap is a fork of [L0p4Map](https://github.com/HaxL0p4/L0p4Map) by HaxL0p4**, released under the same GPL-3.0 license. The scanning engine and features come from upstream; this fork adds a redesigned interface, a theme system and the rename.
 
-Now available on Linux, Windows and macOS.
+### What's different in this fork
+
+- shadcn-style design: zinc palette, rounded controls, quiet monochrome with colour reserved for status
+- **Dark / light theme** with a toolbar toggle; the choice is remembered between runs
+- A single place to tweak colours: `PALETTES` in [`ui/theme.py`](ui/theme.py), no hard-coded colours in the UI code
+- Theme-aware topology graph (nodes, edges, legend, tooltips)
+- Reproducible screenshots: `python tools/gen_screenshots.py`
 
 ---
 
 ## Features
 
-- **Multi-Platform Support**: works on Linux (Debian/Arch), Windows and macOS with the same interface and the same feature set
-- **Continuous Monitoring**: lightweight daemon/agent that passively watches ARP and mDNS traffic without needing to rescan the whole network
-- **Alerting**: real time notification when a new, unauthorized device appears on the network
-- **Continuous SNMP Polling**: periodic SNMP queries to keep device status updated in real time, without waiting for the next scan cycle
-- **ARP Network Scan**: fast host discovery with local IEEE OUI database lookup
-- **Range Cartography**: scan any IP / CIDR / range. Routed ranges are mapped via traceroute (hosts grouped under their last hop router)
-- **Hostname Resolution**: multi method detection via reverse DNS, NetBIOS (Windows) and mDNS/Avahi (Linux, Mac, IoT)
-- **Device Fingerprinting**: TTL based OS hint (Linux/macOS, Windows, network device), TCP port probing on topology relevant ports, raw SNMP `sysDescr` query (no external libs)
-- **Embedded Service Fingerprinting**: passively detects iLO / InfoPrint / XPort / SATO / Zebra via banner grabbing and flags them on the graph as devices known to ship with default credentials, for manual verification
-- **Role Detection**: automatic classification of each host: gateway, router, access point, switch, PC, Apple, mobile, Raspberry Pi, virtual machine, unknown, combining vendor, hostname, TTL, open ports and SNMP response
-- **Real Network Topology Graph**: hierarchical vis.js graph that reflects the actual network structure: gateway at the top, intermediate devices (routers/APs/switches) on a second tier, clients grouped below their parent. Toggleable between Hierarchical and Force Atlas layouts
-- **Subnet Bounding Boxes**: each detected subnet is drawn as a dashed overlay directly on the graph canvas, labeled with its CIDR
-- **Typed Edges**: three visually distinct link types: uplink (gateway to internet), backbone (intermediate device to gateway), client link (device to parent)
-- **Topology Panel**: live overlay showing subnet, gateway IP, total devices and intermediate device count
-- **Full nmap Integration**: SYN scan, UDP, OS detection, service version, NSE scripts
-- **Banner Grabbing**: HTTP, SMB, FTP, SSH, SSL enumeration
-- **Vulnerability Detection**: CVE lookup via vulners, vuln and malware scripts
-- **Attack Surface**: exposed services, open ports and CVE overview per host with CVSS scoring and direct NVD link; results exportable as CSV
-- **Traffic Analyzer**: real time packet capture with per device stats, protocol coloring, filter bar, double click to port scan; exportable as CSV
-- **Traceroute**: ICMP based with real time output
-- **Interface Selection**: choose which network interface to scan on
-- **Live Monitoring**: auto refresh the network graph at configurable intervals (30s / 60s / 120s)
-- **Scan Export**: save full nmap output to `.txt`
-- **Graph Export**: export the network topology as CSV or PNG
-- **Custom Node Labels**: assign custom names to any device directly on the graph (double click)
-- **Dark Professional UI**: built with PyQt6
+- **Multi-platform**: Linux (Debian/Arch), Windows and macOS with the same interface
+- **Continuous monitoring**: lightweight agent that passively watches ARP and mDNS traffic and alerts when a new, unknown device appears
+- **Continuous SNMP polling**: keeps device status current between scans
+- **ARP network scan**: fast host discovery with a local IEEE OUI vendor database
+- **Range cartography**: scan any IP / CIDR / range; routed ranges are mapped via traceroute
+- **Hostname resolution**: reverse DNS, NetBIOS (Windows) and mDNS/Avahi
+- **Device fingerprinting**: TTL-based OS hint, TCP port probing, raw SNMP `sysDescr` query (no external libs)
+- **Embedded service fingerprinting**: flags iLO / InfoPrint / XPort / SATO / Zebra devices known to ship with default credentials, for manual verification
+- **Role detection**: gateway, router, access point, switch, PC, Apple, mobile, Raspberry Pi, VM, unknown
+- **Real topology graph**: hierarchical vis.js graph (gateway on top, intermediates, clients grouped by parent), toggleable to Force Atlas; subnet bounding boxes; typed edges (uplink, backbone, client)
+- **Full nmap integration**: SYN, UDP, OS detection, service version, NSE scripts, banner grabbing
+- **Attack surface**: exposed services, open ports and CVE overview per host with CVSS scoring and NVD links, exportable as CSV
+- **Traffic analyzer**: live packet capture with per-device stats, protocol colouring, filter bar, CSV export
+- **Traceroute**, interface selection, live auto-refresh (30 / 60 / 120 s), scan/graph export (txt, CSV, PNG)
 
 ---
 
 ## Screenshots
 
-### Home: Network Scanner
-![Home](img/lopamap1.png)
+| Dark | Light |
+| :-: | :-: |
+| ![Home, dark](img/screenshots/dark-home.png) | ![Home, light](img/screenshots/light-home.png) |
+| ![Graph, dark](img/screenshots/dark-graph.png) | ![Graph, light](img/screenshots/light-graph.png) |
+| ![Attack surface, dark](img/screenshots/dark-attack-surface.png) | ![Attack surface, light](img/screenshots/light-attack-surface.png) |
+| ![Traffic analyzer, dark](img/screenshots/dark-traffic.png) | ![Traffic analyzer, light](img/screenshots/light-traffic.png) |
 
-### Port Scan: Full nmap Integration
-![Port Scan](img/lopamap2.png)
+<details>
+<summary>More screens</summary>
 
-### Network Topology: Hierarchical topology graph
-![Network Topology Graph | Hierarchical](img/retepng1.png)
+![Port scan](img/screenshots/dark-scan.png)
+![Force Atlas layout](img/screenshots/dark-graph-force.png)
 
-### Network Topology: Force Atlas layout
-![Network Topology Graph | Force Atlas](img/retepng2.png)
+</details>
 
-### Attack Surface: Exposed services, open ports and vulnerability overview
-![Attack surface section](img/Ats.png)
-
-### Traffic Analyzer: Real-time network traffic analysis
-![Traffic Analyzer](img/traffic2.png)
+*Screenshots use mock data on an example network.*
 
 ---
 
@@ -85,110 +79,108 @@ Now available on Linux, Windows and macOS.
 
 ### Linux (Debian or Arch)
 - Python 3.11+
-- nmap installed (`sudo pacman -S nmap` or `sudo apt install nmap`)
-- Npcap/libpcap for packet capture (normally already present on Debian/Arch)
-- Root privileges (required for ARP scanning and packet capture)
+- nmap (`sudo apt install nmap` or `sudo pacman -S nmap`)
+- libpcap for packet capture (normally already present)
+- Root privileges (ARP scanning and packet capture)
 
 ### Windows 10/11
 - Python 3.11+
-- Nmap for Windows (official installer from nmap.org, includes Npcap)
-- Npcap installed in "WinPcap API-compatible" mode (required for packet capture)
-- Run as Administrator (required for ARP scanning and packet capture)
+- [Nmap for Windows](https://nmap.org) (includes Npcap), Npcap in "WinPcap API-compatible" mode
+- Run as Administrator
 
 ### macOS (Intel and Apple Silicon)
 - Python 3.11+
-- nmap installed (`brew install nmap`)
-- Root privileges (required for ARP scanning and packet capture)
+- nmap (`brew install nmap`)
+- Root privileges
 
 ---
 
 ## Installation
 
-### Linux
-
-**Arch Linux** users can install directly from the AUR:
+### Linux / macOS
 
 ```bash
-yay -S l0p4map
-```
-
-Alternatively, on any Linux distribution:
-
-```bash
-git clone https://github.com/HaxL0p4/L0p4Map.git
-cd L0p4Map
+git clone https://github.com/acardoso-dev/ArpMap.git
+cd ArpMap
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-sudo chmod +x L0p4Map.sh
-```
-
-### macOS
-
-```bash
-git clone https://github.com/HaxL0p4/L0p4Map.git
-cd L0p4Map
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-chmod +x L0p4Map.sh
+chmod +x ArpMap.sh
 ```
 
 ### Windows
 
 ```powershell
-git clone https://github.com/HaxL0p4/L0p4Map.git
-cd L0p4Map
+git clone https://github.com/acardoso-dev/ArpMap.git
+cd ArpMap
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Make sure nmap and Npcap are installed and available in the system PATH before launching the tool.
+Make sure nmap and Npcap are on the system `PATH` before launching.
 
 ---
 
 ## Usage
 
-### Linux and macOS
-
-Launch the tool with root privileges:
+### GUI
 
 ```bash
-sudo ./L0p4Map.sh
+sudo ./ArpMap.sh              # Linux / macOS
 ```
 
-### Windows
-
-Open a terminal (PowerShell or CMD) as Administrator, then:
-
 ```powershell
-venv\Scripts\activate
-python L0p4Map.py
+python __main__.py            # Windows, from an Administrator terminal
+```
+
+Switch between dark and light with the sun/moon button in the top bar.
+
+### CLI
+
+```bash
+sudo ./ArpMap.sh scan                        # scan the local subnet, table output
+sudo ./ArpMap.sh scan -t 192.168.1.0/24      # scan a specific subnet
+sudo ./ArpMap.sh scan -o json                # JSON output
+sudo ./ArpMap.sh scan -o csv -f out.csv      # save CSV to a file
 ```
 
 ### Workflow
 
-1. Select the network interface from the toolbar dropdown
-2. Press **[ SCAN ]** to discover all devices: each host is fingerprinted via TTL, port probing and SNMP
-3. Click a device to see details and run quick actions (ping, traceroute, port scan)
-4. Switch to **Graph** to explore the real network topology: hover nodes for full device info, double click to assign a custom label
-5. Toggle between **[ HIERARCHICAL ]** and **[ FORCE ATLAS ]** layout from the graph view
-6. Use **Attack Surface** to run a deep nmap + vulners scan on any host and review CVEs
-7. Use **Traffic Analyzer** to capture live packets, filter by device or protocol, and export to CSV
-8. Enable **[ LIVE ]** in the graph view to keep the topology updated automatically
-9. Enable **Continuous Monitoring** to keep the agent passively listening on ARP/mDNS and receive alerts on new devices, without having to restart a full scan
+1. Pick the network interface in the toolbar
+2. Press **Scan** to discover devices (each host is fingerprinted via TTL, port probing and SNMP)
+3. Click a device for details and quick actions (ping, traceroute, port scan)
+4. Open **Graph** to explore the topology: hover for details, double-click a node to label it
+5. Use **Attack Surface** for a deep nmap + vulners scan and CVE review
+6. Use **Traffic Analyzer** to capture and filter live packets
+7. Enable **Live** or **Continuous** to keep the topology updated automatically
 
 ---
 
-## Legal Disclaimer
+## Customising the theme
 
-This tool is designed for **authorized network auditing only**. Only use L0p4Map on networks you own or have explicit permission to test. Unauthorized scanning is illegal.
+All colours live in [`ui/theme.py`](ui/theme.py). Stylesheets use `@token` placeholders (for example `color: @muted_foreground`) and Python code reads colours with `tc("token")`, so editing a value in `PALETTES["dark"]` or `PALETTES["light"]` re-skins the entire app, including the graph.
+
+To regenerate the README screenshots (no root needed, uses mock data):
+
+```bash
+pip install -r requirements.txt
+python tools/gen_screenshots.py
+```
 
 ---
 
-## Author
+## Legal disclaimer
 
-**HaxL0p4**: [GitHub](https://github.com/HaxL0p4)
+This tool is designed for **authorized network auditing only**. Only use ArpMap on networks you own or have explicit permission to test. Unauthorized scanning is illegal.
 
 ---
+
+## Credits & license
+
+- Original project: **[L0p4Map](https://github.com/HaxL0p4/L0p4Map)** by [HaxL0p4](https://github.com/HaxL0p4)
+- Fork and UI redesign: [acardoso-dev](https://github.com/acardoso-dev)
+- Topology graph: [vis-network](https://visjs.github.io/vis-network/) (Apache-2.0)
+- Design inspiration: [shadcn/ui](https://ui.shadcn.com/)
+
+Licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).

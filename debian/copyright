@@ -1,10 +1,12 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: l0p4map
+Upstream-Name: arpmap
 Upstream-Contact: HaxL0p4 <haxl0p4@proton.me>
-Source: https://github.com/HaxL0p4/L0p4Map
+Source: https://github.com/acardoso-dev/ArpMap
+ Fork of L0p4Map: https://github.com/HaxL0p4/L0p4Map
 
 Files: *
 Copyright: 2025-2026 HaxL0p4 <haxl0p4@proton.me>
+           2026 acardoso-dev
 License: GPL-3.0+
 
 Files: ui/assets/vis-network.min.js
