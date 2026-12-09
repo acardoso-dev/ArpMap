@@ -38,7 +38,7 @@ Homepage = "https://github.com/acardoso-dev/ArpMap"
 "Bug Tracker" = "https://github.com/acardoso-dev/ArpMap/issues"
 
 [project.scripts]
-arpmap = "__main__:main"
+arpmap = "core.entry:main"
 
 [tool.setuptools]
 py-modules = ["__main__"]
@@ -49,5 +49,5 @@ include = ["core*", "ui*"]
 
 [tool.setuptools.package-data]
 "core" = ["oui.csv"]
-"ui" = ["assets/*"]
+"ui" = ["assets/*", "assets/icons/*"]
 "ui.assets" = ["*"]

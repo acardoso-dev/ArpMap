@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-__version__ = "1.1.0"
+from core.version import __version__
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 
