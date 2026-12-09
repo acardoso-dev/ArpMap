@@ -28,7 +28,7 @@ from scapy.all import ARP, Ether, srp, sniff, IP as ScapyIP, TCP,UDP, ICMP
 from collections import defaultdict
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 from core.scanner import scan_network, scan_range, is_target_fully_local, get_local_subnet, check_root, get_network_interfaces, capture_traffic, ContinuousMonitor
-from __main__ import __version__
+from core.version import __version__
 from core import config as cfgmod
 from core.store import Store
 from core.alerts import AlertDispatcher
@@ -529,7 +529,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(4, 8, 4, 8)
         layout.setSpacing(4)
 
-        assets = os.path.join(os.path.dirname(__file__), "../img", "icons")
+        assets = os.path.join(os.path.dirname(__file__), "assets", "icons")
 
         def make_btn(icon_file, tooltip):
             icon_path = os.path.join(assets, icon_file)
