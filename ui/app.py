@@ -461,6 +461,9 @@ class AttackSurfaceWorker(QThread):
 
 
 class MainWindow(QMainWindow):
+    # The monitor thread must never touch widgets / QWebEngine: it emits this signal and the GUI thread does the work.
+    continuous_hosts = pyqtSignal(list)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("ArpMap")
@@ -1143,6 +1146,7 @@ class MainWindow(QMainWindow):
         self.btn_monitor.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_monitor.setCheckable(True)
         self.btn_monitor.clicked.connect(self._toggle_continuous_monitor)
+        self.continuous_hosts.connect(self._on_continuous_update)
         self.btn_monitor.setStyleSheet("""
             QPushButton {
                 background-color: transparent;
@@ -1197,7 +1201,8 @@ class MainWindow(QMainWindow):
                 subnet=subnet,
                 iface=iface_name,
                 interval=60,
-                callback=self._on_continuous_update
+                callback=self.continuous_hosts.emit,
+                ot_safe=self.cfg["ot"]["safe_scans"],
             )
             self.statusBar().showMessage("Continuous monitoring active — 60s refresh")
         else:

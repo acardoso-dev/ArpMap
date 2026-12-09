@@ -86,7 +86,8 @@ class ContinuousMonitor:
         self._iface = None
         self._subnet = None
 
-    def start(self, subnet: str, iface: str = None, interval: int = 60, callback=None):
+    def start(self, subnet: str, iface: str = None, interval: int = 60, callback=None, ot_safe: bool = False):
+        self._ot_safe = ot_safe
         self._running = True
         self._interval = interval
         self._callback = callback
@@ -107,7 +108,7 @@ class ContinuousMonitor:
     def _monitor_loop(self):
         while self._running:
             try:
-                hosts = scan_network(self._subnet)
+                hosts = scan_network(self._subnet, ot_safe=getattr(self, '_ot_safe', False))
                 with self._lock:
                     self._last_hosts = hosts
                 if self._callback:
